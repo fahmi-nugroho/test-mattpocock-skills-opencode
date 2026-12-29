@@ -18,6 +18,7 @@ describe("parseAdminTab", () => {
     expect(parseAdminTab("#booking")).toBe("booking");
     expect(parseAdminTab("#permintaan")).toBe("permintaan");
     expect(parseAdminTab("#blokir")).toBe("blokir");
+    expect(parseAdminTab("#laporan")).toBe("laporan");
     expect(parseAdminTab("#portfolio")).toBe("portfolio");
     expect(parseAdminTab("#harga")).toBe("harga");
     expect(parseAdminTab("#profil-testimoni")).toBe("profil-testimoni");
@@ -30,13 +31,14 @@ describe("parseAdminTab", () => {
     expect(parseAdminTab("#BOOKING")).toBe("ringkasan");
   });
 
-  it("exposes nine tabs in bar order", () => {
+  it("exposes the dashboard tabs in navigation order", () => {
     expect(ADMIN_TABS.map((t) => t.id)).toEqual([
       "ringkasan",
       "kalender",
       "booking",
       "permintaan",
       "blokir",
+      "laporan",
       "portfolio",
       "harga",
       "profil-testimoni",

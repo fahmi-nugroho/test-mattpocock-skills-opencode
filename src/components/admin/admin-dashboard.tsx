@@ -16,6 +16,7 @@ import {
   type GoogleCalendarStatus,
 } from "@/lib/google/connection-status";
 import { AdminOverviewPanel } from "@/components/admin/admin-overview-panel";
+import { MonthlyReportPanel } from "@/components/admin/monthly-report-panel";
 import { PortfolioManager } from "@/components/admin/portfolio-manager";
 import { ServicesManager } from "@/components/admin/services-manager";
 import { ProfileForm } from "@/components/admin/profile-form";
@@ -397,6 +398,8 @@ export function AdminDashboard() {
             />
             <BlocksManager />
           </section>
+
+          <MonthlyReportPanel active={activeTab === "laporan"} />
 
           <section
             id="portfolio"

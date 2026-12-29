@@ -11,6 +11,7 @@ export const ADMIN_TABS = [
   { id: "booking", label: "Booking" },
   { id: "permintaan", label: "Permintaan" },
   { id: "blokir", label: "Blokir" },
+  { id: "laporan", label: "Laporan" },
   { id: "portfolio", label: "Portfolio" },
   { id: "harga", label: "Harga" },
   { id: "profil-testimoni", label: "Profil & Testimoni" },

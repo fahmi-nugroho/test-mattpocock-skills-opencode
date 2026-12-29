@@ -1,10 +1,11 @@
-/**
- * Build a wa.me deep link with a prefilled message.
- * Strip formatting and add Indonesia's country code to local mobile numbers.
- */
+/** Strip formatting and add Indonesia's country code to local mobile numbers. */
+export function normalizeWhatsAppNumber(number: string): string {
+  return number.replace(/\D/g, "").replace(/^08/, "628");
+}
+
+/** Build a wa.me deep link with a prefilled message. */
 export function buildWaLink(number: string, template: string): string {
-  const digits = number.replace(/\D/g, "").replace(/^08/, "628");
-  return `https://wa.me/${digits}?text=${encodeURIComponent(template)}`;
+  return `https://wa.me/${normalizeWhatsAppNumber(number)}?text=${encodeURIComponent(template)}`;
 }
 
 /**
