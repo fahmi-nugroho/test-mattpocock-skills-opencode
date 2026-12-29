@@ -6,7 +6,7 @@ import { getMonthlyReportBookings } from "../supabase/admin-monthly-report";
 import type { Database } from "../supabase/database";
 
 describe("getMonthlyReportBookings", () => {
-  it("reads all Booking pages within the selected month in stable, newest-first order", async () => {
+  it("reads all Booking pages within the selected month in stable ID order", async () => {
     const bookings = [
       { id: "before", date: "2026-11-30" },
       { id: "start", date: "2026-12-01" },
@@ -25,24 +25,49 @@ describe("getMonthlyReportBookings", () => {
           expect(request.pathname).toBe("/rest/v1/bookings");
           expect(query.get("select")).toBe("id,date,client_name,client_phone,status,dp_amount,pelunasan_amount,bagian_mua");
           expect(query.getAll("date")).toEqual(["gte.2026-12-01", "lt.2027-01-01"]);
-          expect(query.get("order")).toBe("date.desc,id.desc");
-          const offset = Number(query.get("offset"));
+          expect(query.get("order")).toBe("id.asc");
+          const cursor = query.get("id")?.slice(3) ?? "";
           const limit = Math.min(600, Number(query.get("limit")));
           return Response.json(bookings
-            .filter(({ date }) => date >= "2026-12-01" && date < "2027-01-01")
-            .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
-            .slice(offset, offset + limit));
+            .filter(({ date, id }) => date >= "2026-12-01" && date < "2027-01-01" && id > cursor)
+            .sort((a, b) => a.id.localeCompare(b.id))
+            .slice(0, limit));
         },
       },
     });
 
     const reportBookings = await getMonthlyReportBookings(client, "2026-12");
     expect(reportBookings).toHaveLength(1_001);
-    expect(reportBookings[0].id).toBe("0999");
-    expect(reportBookings[599].id).toBe("0400");
-    expect(reportBookings[600].id).toBe("0399");
+    expect(reportBookings[0].id).toBe("0000");
+    expect(reportBookings[599].id).toBe("0599");
+    expect(reportBookings[600].id).toBe("0600");
     expect(reportBookings[1_000].id).toBe("start");
     expect(new Set(reportBookings.map(({ id }) => id)).size).toBe(1_001);
+  });
+
+  it("keeps reading every remaining Booking when a Booking on the previous page is deleted", async () => {
+    let bookings = ["a", "b", "c"];
+    const client = createClient<Database>("https://example.test", "test-key", {
+      auth: { persistSession: false },
+      global: {
+        fetch: async (url) => {
+          const query = new URL(String(url)).searchParams;
+          const cursor = query.get("id")?.slice(3) ?? "";
+          const offset = Number(query.get("offset"));
+          const page = bookings
+            .filter((id) => id > cursor)
+            .slice(offset, offset + 1)
+            .map((id) => ({ id, date: "2026-12-01" }));
+          if (!cursor && offset === 0) {
+            bookings = bookings.filter((id) => id !== page[0].id);
+          }
+          return Response.json(page);
+        },
+      },
+    });
+
+    const rows = await getMonthlyReportBookings(client, "2026-12");
+    expect(rows.map(({ id }) => id)).toEqual(["a", "b", "c"]);
   });
 
   it("rejects the full read when a later page fails", async () => {
@@ -50,7 +75,7 @@ describe("getMonthlyReportBookings", () => {
       auth: { persistSession: false },
       global: {
         fetch: async (url) =>
-          new URL(String(url)).searchParams.get("offset") === "0"
+          !new URL(String(url)).searchParams.has("id")
             ? Response.json([{ id: "first" }])
             : Response.json({ message: "page unavailable" }, { status: 400 }),
       },
@@ -79,7 +104,7 @@ describe("getMonthlyReportBookings", () => {
             return Response.json({ id: "second-invoice", booking_id: booking.id });
           }
           expect(request.pathname).toBe("/rest/v1/bookings");
-          return Response.json(request.searchParams.get("offset") === "0" ? [booking] : []);
+          return Response.json(request.searchParams.has("id") ? [] : [booking]);
         },
       },
     });

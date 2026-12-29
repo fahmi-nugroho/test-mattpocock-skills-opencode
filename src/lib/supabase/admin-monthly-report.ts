@@ -14,7 +14,7 @@ export async function getMonthlyReportBookings(
   const nextMonth = `${shiftMonth(monthKey, 1)}-01`;
   const bookings: ReportBooking[] = [];
 
-  // Advance by the rows received, since the server may cap pages below PAGE_SIZE.
+  // Paging by Booking ID avoids shifting the cursor when other Bookings change.
   while (true) {
     signal?.throwIfAborted();
     const query = client
@@ -22,9 +22,10 @@ export async function getMonthlyReportBookings(
       .select("id,date,client_name,client_phone,status,dp_amount,pelunasan_amount,bagian_mua")
       .gte("date", firstDate)
       .lt("date", nextMonth)
-      .order("date", { ascending: false })
-      .order("id", { ascending: false })
-      .range(bookings.length, bookings.length + PAGE_SIZE - 1);
+      .order("id", { ascending: true })
+      .limit(PAGE_SIZE);
+    const lastBooking = bookings[bookings.length - 1];
+    if (lastBooking) query.gt("id", lastBooking.id);
     const { data, error } = await (signal ? query.abortSignal(signal) : query)
       .overrideTypes<ReportBooking[], { merge: false }>();
     if (error || !Array.isArray(data)) {

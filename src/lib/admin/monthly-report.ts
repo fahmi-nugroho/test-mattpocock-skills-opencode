@@ -1,4 +1,4 @@
-import { getMonthCells, parseMonthKey, toMonthKey } from "../calendar";
+import { getJakartaDateKey, getMonthCells, parseMonthKey, toMonthKey } from "../calendar";
 import type { Booking } from "../supabase/database";
 import { normalizeWhatsAppNumber } from "../whatsapp";
 import { BOOKING_STATUS_LABEL } from "./booking-filter";
@@ -11,13 +11,7 @@ export type ReportBooking = Pick<
 type ReportRow = Omit<ReportBooking, "client_phone" | "status"> & { statusLabel: string };
 
 export function getJakartaMonthKey(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(now);
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const [year, month] = getJakartaDateKey(now).split("-").map(Number);
   return toMonthKey(year, month);
 }
 

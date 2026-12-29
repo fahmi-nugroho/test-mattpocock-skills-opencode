@@ -151,7 +151,7 @@ function ReportResults({ monthKey }: { monthKey: string }) {
       </dl>
 
       <DailyPaymentChart days={days} />
-      <section aria-labelledby="laporan-rincian">
+      <div>
         <h3 id="laporan-rincian" className="text-sm font-semibold">Rincian Booking</h3>
         {rows.length ? (
           <div
@@ -196,7 +196,7 @@ function ReportResults({ monthKey }: { monthKey: string }) {
             Tidak ada rincian booking untuk bulan ini.
           </p>
         )}
-      </section>
+      </div>
     </div>
   );
 }
