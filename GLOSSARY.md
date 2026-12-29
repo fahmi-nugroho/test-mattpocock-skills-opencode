@@ -60,6 +60,15 @@ The deposit the client pays toward the Agreed Total.
 **Pelunasan**:
 The client payment that covers the remaining balance in full.
 
+**Pembayaran Klien**:
+The sum of the DP and any recorded Pelunasan from current Bookings, grouped by
+Booking date. Recorded amounts from cancelled Bookings contribute to this total.
+
+**Klien Unik**:
+The number of distinct WhatsApp numbers on pending and confirmed Bookings in the
+report period. Indonesian local and international formats of the same number
+count as one client.
+
 **Bagian MUA**:
 The amount the makeup artist has actually kept from a Booking after collaborators
 have received their shares. It is private to the makeup artist and ranges from

@@ -13,18 +13,7 @@ import type { GoogleCalendarEventDraft } from "./port";
  * without credentials or a live calendar.
  */
 
-/** The WIB calendar date ("YYYY-MM-DD") for an instant. */
-export function mirrorTodayKey(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${value("year")}-${value("month")}-${value("day")}`;
-}
+export { getJakartaDateKey as mirrorTodayKey } from "../calendar";
 
 function text(value: string | null | undefined): string {
   return (value ?? "").trim();
