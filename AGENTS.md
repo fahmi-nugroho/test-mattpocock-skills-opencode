@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live as local markdown under `.scratch/`. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `fahmi-nugroho/test-mattpocock-skills-opencode`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
