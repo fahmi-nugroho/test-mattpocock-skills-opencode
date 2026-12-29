@@ -222,9 +222,9 @@ describe("invoice legibility", () => {
     ["long values", LONG],
   ];
 
-  it.each(states)("draws no text under 16 px (%s)", (_name, invoice) => {
+  it.each(states)("draws no text under 20 px (%s)", (_name, invoice) => {
     for (const op of texts(layout(invoice))) {
-      expect(op.size, `"${op.text}"`).toBeGreaterThanOrEqual(16);
+      expect(op.size, `"${op.text}"`).toBeGreaterThanOrEqual(20);
     }
   });
 
@@ -295,6 +295,42 @@ describe("invoice line item and totals", () => {
     expect(service).toBeGreaterThanOrEqual(0);
     expect(event).toBeGreaterThan(service);
     expect(texts(ops)[event].y).toBeGreaterThan(texts(ops)[service].y);
+  });
+
+  it.each([
+    { service_names: [], service_items: [] },
+    {
+      service_names: [" "],
+      service_items: [{ name: " ", unit_price: 750_000, quantity: 2 }],
+    },
+  ])("puts the event in the first row when the Service name is missing", (services) => {
+    const result = page({ ...INVOICE, ...services });
+    const all = texts(result.ops);
+    const row = all.find((op) => op.text === "Rp 1.500.000")!;
+    expect(all.filter((op) => op.y === row.y).map((op) => op.text)).toEqual(
+      services.service_items.length
+        ? ["Wisuda", "Rp 750.000", "2", "Rp 1.500.000"]
+        : ["Wisuda", "2 orang", "Rp 1.500.000"],
+    );
+    expectNoOverlap(result.ops);
+  });
+
+  it.each([
+    { service_names: [], service_items: [] },
+    {
+      service_names: [" "],
+      service_items: [{ name: " ", unit_price: 750_000, quantity: 2 }],
+    },
+  ])("leaves empty ITEM entries blank and keeps the row total", (services) => {
+    const all = texts(layout({ ...INVOICE, ...services, event_type: " " }));
+    const itemStart = all.find((op) => op.text === "ITEM")!.y;
+    const moneyStart = all.find((op) => op.text === "TOTAL" && op.y > itemStart)!.y;
+    const items = all.filter((op) => op.y > itemStart && op.y < moneyStart);
+    expect(items.map((op) => op.text)).toEqual(
+      services.service_items.length ? ["Rp 750.000", "2", "Rp 1.500.000"] : ["2 orang", "Rp 1.500.000"],
+    );
+    const eventDetail = all.find((op) => op.text === "Jenis Acara:")!;
+    expect(all.some((op) => op.y === eventDetail.y && op.text === "—")).toBe(true);
   });
 
   it("shows the Headcount and one agreed total on the item row, no QTY or PRICE", () => {
@@ -418,6 +454,24 @@ describe("invoice line item and totals", () => {
     expect(strings(result.ops)).toContain("Rp 950.000");
     expectInsideMargins(result);
     expectNoOverlap(result.ops);
+  });
+
+  it("fits long Service names alongside the largest saved prices and quantities", () => {
+    const max = 2_147_483_647;
+    const name = "PaketMakeupTanpaSpasi";
+    const invoice = { ...INVOICE, service_names: [name], headcount: max, subtotal: max };
+    const itemized = {
+      ...invoice,
+      service_items: [
+        { name, unit_price: max, quantity: 1 },
+        { name, unit_price: 0, quantity: max },
+      ],
+    };
+    for (const snapshot of [invoice, itemized]) {
+      const result = page(snapshot);
+      expectInsideMargins(result);
+      expectNoOverlap(result.ops);
+    }
   });
 
   it("never prints a negative balance for an overpaid Invoice", () => {

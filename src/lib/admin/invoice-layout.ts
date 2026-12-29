@@ -35,7 +35,7 @@ const FOOTER_GAP = 80;
 const LEFT = INVOICE_PAGE.margin;
 const RIGHT = INVOICE_PAGE.width - INVOICE_PAGE.margin;
 const CONTENT_WIDTH = RIGHT - LEFT;
-const VALUE_X = 240;
+const VALUE_X = 268;
 const MONEY_LABEL_X = 500;
 const EM_DASH = "—";
 
@@ -208,9 +208,10 @@ export function layoutInvoice(
     rule(y + 8, 0.75);
   }
 
-  const body = style("body", 16);
-  const bodyBold = style("body", 16, { weight: 700 });
-  const label = style("body", 16, { color: MUTED });
+  const body = style("body", 20);
+  const bodyBold = style("body", 20, { weight: 700 });
+  const label = style("body", 20, { color: MUTED });
+  const heading = style("body", 22, { weight: 700 });
 
   // Header: the wordmark and title, then the two public contact lines. Both
   // sides wrap, so a long name or handle never crosses the page edge.
@@ -262,22 +263,23 @@ export function layoutInvoice(
   }
   y += 44;
   text("Kepada:", LEFT, y, "left", label);
-  const clientStyle = style("body", 18, { weight: 700 });
   let clientY = y;
   for (const line of wrap(
     invoice.client_name,
-    clientStyle,
+    heading,
     RIGHT - VALUE_X,
     measure,
   )) {
-    text(line, VALUE_X, clientY, "left", clientStyle);
+    text(line, VALUE_X, clientY, "left", heading);
     clientY += 24;
   }
 
   // The saved Service lines, with a Booking-wide row for earlier Invoices.
   const itemized = invoice.service_items.length > 0;
-  const unitPriceX = 527;
-  const quantityX = 641;
+  const unitPriceX = 492;
+  const quantityX = 624;
+  const headcountX = 590;
+  const serviceWidth = itemized ? 216 : 314;
   let cursor = Math.max(444, clientY + 16);
   rule(cursor, 1.5);
   cursor += 34;
@@ -286,25 +288,30 @@ export function layoutInvoice(
     text("HARGA SATUAN", unitPriceX, cursor, "right", label);
     text("JUMLAH", quantityX, cursor, "right", label);
   } else {
-    text("ORANG", 590, cursor, "right", label);
+    text("ORANG", headcountX, cursor, "right", label);
   }
   text("TOTAL", RIGHT, cursor, "right", label);
   cursor += 14;
   rule(cursor);
   cursor += 38;
 
-  const serviceStyle = style("body", 17, { weight: 700 });
-  const serviceNames = itemized
+  const itemNames = itemized
     ? invoice.service_items.map(({ name }) => name)
-    : invoice.service_names.length ? invoice.service_names : [""];
+    : invoice.service_names.filter((name) => name.trim());
+  const eventType = invoice.event_type.trim();
+  const hasServiceName = itemNames.some((name) => name.trim());
+  if (!hasServiceName && eventType) itemNames[0] = eventType;
+
   const itemTop = cursor;
-  for (const [index, name] of serviceNames.entries()) {
+  for (const [index, name] of itemNames.entries()) {
     if (index > 0) cursor += 5;
     const lineY = cursor;
-    for (const line of wrap(name, serviceStyle, itemized ? 270 : RIGHT - LEFT - 320, measure)) {
-      text(line, LEFT, cursor, "left", serviceStyle);
+    const lines = name.trim() ? wrap(name, heading, serviceWidth, measure) : [];
+    for (const line of lines) {
+      text(line, LEFT, cursor, "left", heading);
       cursor += 24;
     }
+    cursor = Math.max(cursor, lineY + 24);
     const item = invoice.service_items[index];
     if (item) {
       text(invoiceAmount(item.unit_price), unitPriceX, lineY, "right", body);
@@ -312,13 +319,15 @@ export function layoutInvoice(
       text(invoiceAmount(item.unit_price * item.quantity), RIGHT, lineY, "right", bodyBold);
     }
   }
-  for (const line of wrap(valueOrDash(invoice.event_type), label, CONTENT_WIDTH, measure)) {
-    text(line, LEFT, cursor + 2, "left", label);
-    cursor += 24;
+  if (hasServiceName && eventType) {
+    for (const line of wrap(eventType, label, CONTENT_WIDTH, measure)) {
+      text(line, LEFT, cursor + 2, "left", label);
+      cursor += 24;
+    }
   }
-  const itemBottom = Math.max(cursor + 6, itemTop + 58);
+  const itemBottom = Math.max(cursor, itemTop + 24) + 10;
   if (!itemized) {
-    text(`${invoice.headcount} orang`, 590, itemTop, "right", body);
+    text(`${invoice.headcount} orang`, headcountX, itemTop, "right", body);
     text(invoiceAmount(invoice.subtotal), RIGHT, itemTop, "right", bodyBold);
   }
   rule(itemBottom);
@@ -347,7 +356,7 @@ export function layoutInvoice(
     MONEY_LABEL_X,
     y,
     "left",
-    style("body", 18, { weight: 700, color: GOLD }),
+    { ...heading, color: GOLD },
   );
   y += 44;
   text(
@@ -356,7 +365,7 @@ export function layoutInvoice(
     RIGHT,
     y,
     "right",
-    style("body", 34, { weight: 700, color: GOLD }),
+    style("body", 40, { weight: 700, color: GOLD }),
   );
 
   if (position.status === "Lunas") {
@@ -387,7 +396,7 @@ export function layoutInvoice(
     });
   } else {
     y += 24;
-    const badgeStyle = style("body", 16, { weight: 700, color: PAPER });
+    const badgeStyle = { ...bodyBold, color: PAPER };
     const badgeText = position.status.toUpperCase();
     const badgeWidth = measure(badgeText, badgeStyle) + 28;
     ops.push({
@@ -414,25 +423,23 @@ export function layoutInvoice(
     y = Math.max(y + 30, lineY + 6);
   }
 
-  const sectionTitle = style("body", 18, { weight: 700 });
   if (position.status === "Lunas") {
     // Settled: nothing left to pay, so no bank block, prompt or refund note.
     y += 28;
     doubleRule(y + 18);
     y += 62;
-    text("Pembayaran telah lunas.", LEFT, y, "left", sectionTitle);
+    text("Pembayaran telah lunas.", LEFT, y, "left", heading);
     y += 34;
   } else if (invoice.due_on !== null) {
     y += 28;
-    const noteStyle = style("body", 16, { color: MUTED });
     const noteLines = wrap(
       "DP tidak dapat dikembalikan.",
-      noteStyle,
+      label,
       RIGHT - 480,
       measure,
     );
     for (const line of noteLines) {
-      text(line, RIGHT, y, "right", noteStyle);
+      text(line, RIGHT, y, "right", label);
       y += 22;
     }
 
@@ -440,7 +447,7 @@ export function layoutInvoice(
     // setting is visible before the Invoice is sent.
     doubleRule(y + 18);
     y += 62;
-    text("Informasi Pembayaran", LEFT, y, "left", sectionTitle);
+    text("Informasi Pembayaran", LEFT, y, "left", heading);
     y += 34;
     for (const line of wrap(
       `Mohon lunasi sebelum ${formatDateIdLong(invoice.due_on)}`,
@@ -466,7 +473,7 @@ export function layoutInvoice(
   // Format Order: Indonesian event date and labels, saved values.
   doubleRule(y + 16);
   y += 60;
-  text("Detail Pesanan", LEFT, y, "left", sectionTitle);
+  text("Detail Pesanan", LEFT, y, "left", heading);
   y += 34;
 
   valueRow("Tanggal Acara:", formatDateId(invoice.booking_date), body);
